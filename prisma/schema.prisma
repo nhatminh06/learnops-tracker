@@ -4,8 +4,10 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  /// Unpooled connection for `prisma migrate` / `migrate deploy` (Neon: use the “direct” / non-pooler URL). For local Postgres, set equal to `DATABASE_URL`.
+  directUrl = env("DIRECT_DATABASE_URL")
 }
 
 model UserSettings {

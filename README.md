@@ -50,8 +50,7 @@ Aggregated views (logic in `src/lib/services/`, not in UI):
 | Charts | Recharts |
 | Icons | Lucide React |
 | ORM | Prisma 6 (`prisma` / `@prisma/client`, generated client under `src/generated/prisma`) |
-| Database | SQLite locally (`file:./prisma/dev.db`); schema is portable for PostgreSQL (e.g. Neon) in production |
-| Local DB driver | `better-sqlite3` + `@prisma/adapter-better-sqlite3` |
+| Database | PostgreSQL (local Docker Compose or [Neon](https://neon.tech) on Vercel) |
 | Config | `prisma.config.ts` (datasource URL; seed command) |
 | Validation | Zod |
 | Dates | date-fns |
@@ -69,6 +68,7 @@ Screenshots are not checked in yet. Run the app locally to see the dashboard and
 
 - Node.js 20+
 - npm 9+
+- Docker (recommended) — for local PostgreSQL via Compose
 
 ### Install
 
@@ -86,22 +86,34 @@ npm install
 cp .env.example .env
 ```
 
-Set `DATABASE_URL`. For local SQLite the default in `.env.example` is:
+You need two variables for Prisma + Neon compatibility:
 
-`DATABASE_URL="file:./prisma/dev.db"`
+| Variable | Purpose |
+|----------|---------|
+| `DATABASE_URL` | Main app connection (Neon: use the **pooled** serverless string when Neon offers it) |
+| `DIRECT_DATABASE_URL` | Unpooled “direct” URL for `prisma migrate` / `prisma migrate deploy` (Neon: non-pooler host). For local Docker, set both to the same URL. |
 
-That creates or uses `prisma/dev.db` (path is relative to the project root when you run CLI commands from the repo root).
+Local defaults are in `.env.example` (`learnops` / `learnops` on `localhost:5432`).
 
-### Database migrations and seed
+### Database: start Postgres, migrate, seed
 
 ```bash
-npx prisma migrate dev
+docker compose up -d postgres
+# wait until healthy, then:
+npx prisma migrate deploy
 npm run db:seed
+```
+
+Day-to-day schema changes (creates a migration from your edited `schema.prisma`):
+
+```bash
+npm run db:migrate
+# shorthand: npx prisma migrate dev
 ```
 
 The seed (`prisma/seed.ts`, definitions in `prisma/seed-data.ts`) loads the roadmap: categories, skills, certifications (including AWS, Kubernetes, Terraform paths), courses, sample projects, InfraLab rows, and links. Progress and readiness start at 0 with not_started / planned statuses so you track from scratch.
 
-Full reset (drop DB, reapply migrations, seed):
+Full reset (drop schema data, reapply migrations, seed — **destructive**):
 
 ```bash
 npm run db:reset
@@ -113,9 +125,13 @@ Other scripts
 
 | Script | Purpose |
 |--------|---------|
+| `npm run db:generate` | `prisma generate` |
+| `npm run db:migrate` | `prisma migrate dev` (local migration authoring) |
+| `npm run db:deploy` | `prisma migrate deploy` (CI / production) |
 | `npm run db:seed` | Run seed only |
 | `npm run db:push` | Push schema without a new migration (quick local experiments; prefer migrations for shared branches) |
 | `npm run db:studio` | Open Prisma Studio |
+| `npm run vercel-build` | `prisma migrate deploy` then `next build` (used by `vercel.json`) |
 
 ### Development server
 
@@ -127,50 +143,76 @@ Open [http://localhost:3000](http://localhost:3000) for the dashboard (route gro
 
 ### Docker
 
+Postgres only (Compose):
+
+```bash
+docker compose up -d postgres
+```
+
+Full stack (app + Postgres; run migrations from your machine first, or against the exposed port):
+
 ```bash
 docker compose up --build
 ```
 
-## Deployment (optional — Vercel + Neon)
+## Deploying to Vercel and Neon
 
-The app stays local-first on SQLite by default. For production on Vercel, use a hosted PostgreSQL database (for example [Neon](https://neon.tech)).
+Prisma ships **one** generated client per `datasource` provider. This repo targets **PostgreSQL everywhere** (local Docker and Neon). Older SQLite migrations were replaced by a single baseline migration (`20260412190000_postgres_baseline`); if you still have a local `prisma/dev.db`, it is no longer used by the app.
 
-Local (unchanged)
+### Prisma commands (when to run what)
 
-- Keep `provider = "sqlite"` in `prisma/schema.prisma` and `DATABASE_URL="file:./prisma/dev.db"` in `.env`.
-- Use `npx prisma migrate dev` and `npm run db:seed` as above.
+| Command | When |
+|---------|------|
+| `npx prisma generate` | After dependency install / schema change (also runs in `postinstall`) |
+| `npm run db:migrate` (`prisma migrate dev`) | While developing: apply pending migrations and create new ones from schema edits |
+| `npm run db:deploy` (`prisma migrate deploy`) | CI and production: apply **existing** migration files only (no prompts) |
+| `npm run db:seed` | Optional: after first deploy or reset, load demo roadmap data (safe to re-run only after reset or empty tables; it deletes seed-owned rows at the start of the script) |
 
-Production outline
+**Creating a new migration before deployment:** edit `prisma/schema.prisma`, then locally:
 
-1. Create a Neon (or other Postgres) database and copy its connection string.
-2. In `prisma/schema.prisma`, switch the datasource to PostgreSQL:
+```bash
+docker compose up -d postgres   # if not already running
+npm run db:migrate              # name the migration; commit the new folder under prisma/migrations/
+```
 
-   ```prisma
-   datasource db {
-     provider = "postgresql"
-     url      = env("DATABASE_URL")
-   }
-   ```
+### Vercel environment variables
 
-3. In Vercel, set `DATABASE_URL` (often with `?sslmode=require` for Neon).
-4. Run `npx prisma migrate deploy` against that URL (from CI or locally with a production env file).
-5. Optionally `npm run db:seed` on a fresh database if you want demo data there.
+Set these in the Vercel project → **Settings** → **Environment Variables** (Production / Preview as you prefer):
 
-Runtime note: `src/lib/db/index.ts` uses the SQLite adapter for local development. For Postgres in production you would use a standard `PrismaClient` setup (and optionally `@prisma/adapter-pg`) instead of `better-sqlite3` — plan that when you switch providers; it does not affect local SQLite.
+| Name | Required | Notes |
+|------|----------|--------|
+| `DATABASE_URL` | Yes | Neon **pooled** connection string for the runtime (often includes `pooler` / `pgbouncer=true`) |
+| `DIRECT_DATABASE_URL` | Yes | Neon **direct** (non-pooled) URL for migrations (`prisma migrate deploy` in `vercel-build`) |
+| `GITHUB_TOKEN` | No | Higher GitHub API rate limits |
 
-Useful production env vars:
+Neon’s dashboard gives connection strings; use **SSL** (`sslmode=require` is typical in the copied string). Do not commit secrets.
 
-| Variable | Required | Purpose |
-|----------|----------|---------|
-| `DATABASE_URL` | Yes (prod) | Postgres connection string |
-| `GITHUB_TOKEN` | No | Higher GitHub API rate limits for public sync |
+### Deployment checklist (exact order)
 
-Build: `npm run build` (CI and Vercel rely on `postinstall` → `prisma generate`).
+1. **Verify locally** — Postgres up, `.env` from `.env.example`, then `npx prisma migrate deploy`, `npm run db:seed`, `npm run dev`, click through the dashboard.
+2. **Commit and push** to GitHub (include new migration SQL if you added one).
+3. **Create a Neon project** and a database (or branch) for production.
+4. **Copy two connection strings** from Neon: pooled → `DATABASE_URL`, direct → `DIRECT_DATABASE_URL`.
+5. **Import the repo** in Vercel and link it to GitHub (auto deploys on push).
+6. **Add** `DATABASE_URL` and `DIRECT_DATABASE_URL` in Vercel (see table above).
+7. **Deploy** — this repo’s `vercel.json` sets **Build Command** to `npm run vercel-build`, which runs `prisma migrate deploy` then `next build` so tables exist before the app serves traffic.
+8. **Seed production** (optional, once): from your laptop with production env vars in the shell, run `npm run db:seed`, or use Neon SQL editor / a one-off job — only if you want the demo dataset in prod.
+
+### Common deployment mistakes
+
+- Missing **`DATABASE_URL`** or **`DIRECT_DATABASE_URL`** in Vercel → build or migrate fails.
+- Using only a pooled URL for **`migrate deploy`** → flaky migrations; always set **`DIRECT_DATABASE_URL`** to Neon’s direct endpoint.
+- **Migrations not committed** → production has an old or empty `prisma/migrations` tree.
+- Expecting **`db:seed`** on Vercel builds — it does not run automatically; run seed deliberately if you want demo data.
+- Committing **`.env`** — blocked by `.gitignore`; never commit real URLs with passwords.
+- **`prisma generate`** — covered by `postinstall`; if you disable postinstall on a host, run `npm run db:generate` before build.
+
+Build locally: `npm run build`. On Vercel: `vercel-build` (migrate + build).
 
 ## Project structure
 
 ```
-├── .env.example              # DATABASE_URL examples (SQLite + Neon-style)
+├── .env.example              # Local + Neon-style DATABASE_URL / DIRECT_DATABASE_URL
 ├── .github/workflows/        # CI (lint, tsc, build)
 ├── data/                     # Sample import YAML/JSON
 ├── prisma/
@@ -178,7 +220,7 @@ Build: `npm run build` (CI and Vercel rely on `postinstall` → `prisma generate
 │   ├── seed.ts               # Seed orchestration
 │   ├── seed-data.ts          # Static defs for seed
 │   ├── migrations/
-│   └── dev.db                # Local SQLite (gitignored when generated)
+│   └── dev.db                # Legacy SQLite file (unused; gitignored if present)
 ├── prisma.config.ts          # Prisma CLI datasource URL + seed
 ├── scripts/
 │   └── db-reset.sh
@@ -205,6 +247,7 @@ Build: `npm run build` (CI and Vercel rely on `postinstall` → `prisma generate
 │   └── types/
 ├── Dockerfile
 ├── docker-compose.yml
+├── vercel.json               # Build: prisma migrate deploy + next build
 └── package.json
 ```
 
@@ -222,24 +265,25 @@ Build: `npm run build` (CI and Vercel rely on `postinstall` → `prisma generate
 Workflow: `.github/workflows/ci.yml` on push and PR to `main`:
 
 1. `npm ci`
-2. `npx prisma generate`
-3. `npm run lint`
-4. `npx tsc --noEmit`
-5. `npm run build`
+2. Start **PostgreSQL 16** service (`learnops` / `learnops` / DB `learnops`)
+3. `npx prisma generate`
+4. `npx prisma migrate deploy`
+5. `npm run lint`
+6. `npx tsc --noEmit`
+7. `npm run build`
 
-`DATABASE_URL` is set to `file:./prisma/dev.db` for generate/build (no migrate step; schema must match generated client).
+`DATABASE_URL` and `DIRECT_DATABASE_URL` point at the CI Postgres service on `localhost:5432`.
 
 ## Database
 
-- Local: SQLite file at `DATABASE_URL` (default `file:./prisma/dev.db`).
-- Production: Same schema can target PostgreSQL after changing `provider` and `DATABASE_URL` (see [Deployment](#deployment-optional--vercel--neon)).
+- **Local:** Docker Compose Postgres (`docker compose up -d postgres`) and URLs in `.env.example`.
+- **Production:** Neon (or any Postgres) with pooled + direct URLs (see [Deploying to Vercel and Neon](#deploying-to-vercel-and-neon)).
 
 Main models: `UserSettings`, `SkillCategory`, `Skill`, `SkillPrereq`, `Course`, `Certification`, `Project`, `InfraLab`, `GitHubProfile`, `GitHubRepo`, `ActivityLog`, plus join tables listed above.
 
 ## Future improvements
 
 - [ ] Authentication (e.g. NextAuth / Auth.js with GitHub)
-- [ ] First-class Postgres client path in `src/lib/db` (adapter or direct client) for production
 - [ ] Email or push reminders
 - [ ] Spaced repetition for skill review
 - [ ] Richer or ML-assisted recommendations

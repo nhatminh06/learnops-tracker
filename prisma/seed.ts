@@ -1,6 +1,5 @@
 import "dotenv/config";
 
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient } from "../src/generated/prisma/client";
 import type { CertificationCreateInput } from "../src/generated/prisma/models/Certification";
 import type { CourseCreateInput } from "../src/generated/prisma/models/Course";
@@ -14,19 +13,7 @@ import {
   SKILL_DEFS,
 } from "./seed-data";
 
-const adapter = new PrismaBetterSqlite3({
-  url: process.env.DATABASE_URL ?? "file:./prisma/dev.db",
-});
-type ProjectCertDelegateSeed = {
-  deleteMany(args?: object): Promise<{ count: number }>;
-  createMany(args: {
-    data: Array<{ projectId: string; certId: string }>;
-  }): Promise<{ count: number }>;
-};
-
-const prisma = new PrismaClient({ adapter }) as PrismaClient & {
-  projectCert: ProjectCertDelegateSeed;
-};
+const prisma = new PrismaClient();
 
 async function main() {
   console.log(

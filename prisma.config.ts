@@ -10,6 +10,8 @@ export default defineConfig({
     seed: "npx tsx prisma/seed.ts",
   },
   datasource: {
-    url: process.env["DATABASE_URL"] ?? "file:./prisma/dev.db",
+    // Empty fallback satisfies TypeScript when Next type-checks this file;
+    // Prisma CLI still requires a real `DATABASE_URL` for migrate / db commands.
+    url: process.env["DATABASE_URL"] ?? "",
   },
 });
