@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -10,4 +5,263 @@ generator client {
 
 datasource db {
   provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model UserSettings {
+  id                  String   @id @default(cuid())
+  displayName         String   @default("DevOps Learner")
+  email               String?
+  githubUsername       String?
+  avatarUrl           String?
+  preferredFocus      String?
+  targetCertPath      String?
+  weeklyGoalHours     Float    @default(10)
+  reminderEnabled     Boolean  @default(true)
+  reminderFrequency   String   @default("weekly")
+  theme               String   @default("system")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model SkillCategory {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  icon        String?
+  sortOrder   Int      @default(0)
+  color       String?
+  skills      Skill[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Skill {
+  id               String         @id @default(cuid())
+  name             String
+  description      String?
+  categoryId       String
+  category         SkillCategory  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  progress         Int            @default(0)
+  confidence       Int            @default(0)
+  status           String         @default("not_started")
+  priority         String         @default("medium")
+  notes            String?
+  targetDate       DateTime?
+  courses          CourseSkill[]
+  certifications   CertSkill[]
+  projects         ProjectSkill[]
+  infraLabs        InfraLab[]
+  prerequisites    SkillPrereq[]  @relation("skill")
+  prerequisiteOf   SkillPrereq[]  @relation("prereq")
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+}
+
+model SkillPrereq {
+  id           String @id @default(cuid())
+  skillId      String
+  skill        Skill  @relation("skill", fields: [skillId], references: [id], onDelete: Cascade)
+  prereqId     String
+  prereq       Skill  @relation("prereq", fields: [prereqId], references: [id], onDelete: Cascade)
+
+  @@unique([skillId, prereqId])
+}
+
+model Course {
+  id              String        @id @default(cuid())
+  title           String
+  provider        String?
+  url             String?
+  category        String?
+  phase           String?
+  languageFocus   String?
+  difficulty      String        @default("beginner")
+  status          String        @default("not_started")
+  progress        Int           @default(0)
+  startDate       DateTime?
+  targetDate      DateTime?
+  completionDate  DateTime?
+  estimatedHours  Float?
+  tags            String?
+  notes           String?
+  certificateUrl  String?
+  skills          CourseSkill[]
+  certifications  CourseCert[]
+  projects        ProjectCourse[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model CourseSkill {
+  id       String @id @default(cuid())
+  courseId  String
+  course    Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  skillId   String
+  skill     Skill  @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, skillId])
+}
+
+model Certification {
+  id               String       @id @default(cuid())
+  name             String
+  provider         String?
+  level            String?
+  pathGroup        String?
+  pathOrder        Int?
+  isPrimaryTarget  Boolean      @default(false)
+  targetDate       DateTime?
+  examDate         DateTime?
+  status           String       @default("planned")
+  progress         Int          @default(0)
+  readiness        Int          @default(0)
+  cost             Float?
+  expirationDate   DateTime?
+  renewalNeeded    Boolean      @default(false)
+  notes            String?
+  studyResources   String?
+  practiceScore    Int?
+  proofUrl         String?
+  skills           CertSkill[]
+  courses          CourseCert[]
+  projects         ProjectCert[]
+  infraLabs        InfraLab[]
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+}
+
+model CertSkill {
+  id      String        @id @default(cuid())
+  certId  String
+  cert    Certification @relation(fields: [certId], references: [id], onDelete: Cascade)
+  skillId String
+  skill   Skill         @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([certId, skillId])
+}
+
+model CourseCert {
+  id       String        @id @default(cuid())
+  courseId  String
+  course    Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  certId    String
+  cert      Certification @relation(fields: [certId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, certId])
+}
+
+model Project {
+  id                   String          @id @default(cuid())
+  title                String
+  type                 String          @default("project")
+  description          String?
+  status               String          @default("planned")
+  startDate            DateTime?
+  completionDate       DateTime?
+  githubUrl            String?
+  githubRepoName       String?
+  githubRepoUrl        String?
+  githubLastUpdatedAt  DateTime?
+  liveUrl              String?
+  technologies         String?
+  lessonsLearned       String?
+  imageUrls            String?
+  notes                String?
+  completeness         Int             @default(0)
+  skills               ProjectSkill[]
+  courses              ProjectCourse[]
+  certifications       ProjectCert[]
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+}
+
+model InfraLab {
+  id               String         @id @default(cuid())
+  title            String
+  category         String
+  skillId          String?
+  skill            Skill?         @relation(fields: [skillId], references: [id], onDelete: SetNull)
+  certificationId  String?
+  certification    Certification? @relation(fields: [certificationId], references: [id], onDelete: SetNull)
+  status           String         @default("planned")
+  progress         Int            @default(0)
+  notes            String?
+  dateCompleted    DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+}
+
+model ProjectCert {
+  id        String        @id @default(cuid())
+  projectId String
+  project   Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  certId    String
+  cert      Certification @relation(fields: [certId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, certId])
+}
+
+model ProjectSkill {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  skillId   String
+  skill     Skill   @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, skillId])
+}
+
+model ProjectCourse {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  courseId   String
+  course     Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, courseId])
+}
+
+model GitHubProfile {
+  id          String       @id @default(cuid())
+  username    String       @unique
+  avatarUrl   String?
+  bio         String?
+  publicRepos Int          @default(0)
+  followers   Int          @default(0)
+  following   Int          @default(0)
+  lastFetched DateTime?
+  repos       GitHubRepo[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model GitHubRepo {
+  id          String        @id @default(cuid())
+  profileId   String
+  profile     GitHubProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  name        String
+  fullName    String
+  description String?
+  url         String
+  language    String?
+  stars       Int           @default(0)
+  forks       Int           @default(0)
+  isForked    Boolean       @default(false)
+  lastPushed  DateTime?
+  topics      String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model ActivityLog {
+  id          String   @id @default(cuid())
+  type        String
+  entityType  String?
+  entityId    String?
+  entityName  String?
+  description String?
+  hoursSpent  Float?
+  date        DateTime @default(now())
+  createdAt   DateTime @default(now())
 }

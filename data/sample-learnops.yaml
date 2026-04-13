@@ -1,0 +1,218 @@
+# LearnOps Sample Export — fresh roadmap (0% progress, not_started / planned)
+
+skills:
+  - name: "Linux Command Line & File System"
+    category: "Linux"
+    description: "Navigation, file manipulation, permissions, piping, and text processing"
+    progress: 0
+    confidence: 0
+    status: "not_started"
+    priority: "high"
+
+  - name: "TCP/IP & DNS Fundamentals"
+    category: "Networking"
+    description: "OSI model, TCP/IP stack, DNS resolution, subnetting basics"
+    progress: 0
+    confidence: 0
+    status: "not_started"
+    priority: "high"
+
+  - name: "Git Version Control"
+    category: "Git & GitHub"
+    description: "Branching, merging, rebasing, conflict resolution, Git workflows"
+    progress: 0
+    confidence: 0
+    status: "not_started"
+    priority: "high"
+
+  - name: "Bash Scripting"
+    category: "Scripting"
+    description: "Shell scripting, loops, conditionals, functions, cron jobs"
+    progress: 0
+    confidence: 0
+    status: "not_started"
+    priority: "high"
+
+  - name: "Docker Containers & Images"
+    category: "Docker"
+    description: "Dockerfiles, image layers, volumes, networking, Docker Compose"
+    progress: 0
+    confidence: 0
+    status: "not_started"
+    priority: "high"
+
+  - name: "GitHub Actions"
+    category: "CI/CD"
+    description: "Workflow syntax, jobs, steps, secrets, matrix builds, custom actions"
+    progress: 0
+    confidence: 0
+    status: "not_started"
+    priority: "high"
+
+  - name: "AWS Core Services"
+    category: "Cloud / AWS"
+    description: "EC2, S3, IAM, VPC, Route53, CloudFormation basics"
+    progress: 0
+    confidence: 0
+    status: "not_started"
+    priority: "medium"
+
+  - name: "Kubernetes Fundamentals"
+    category: "Kubernetes"
+    description: "Pods, deployments, services, namespaces, kubectl"
+    progress: 0
+    confidence: 0
+    status: "not_started"
+    priority: "medium"
+
+courses:
+  - title: "Linux Fundamentals"
+    provider: "Udemy"
+    url: "https://udemy.com/course/linux-fundamentals"
+    category: "Linux"
+    difficulty: "beginner"
+    status: "not_started"
+    progress: 0
+    estimatedHours: 12
+    tags: "linux,cli,sysadmin"
+    skills:
+      - "Linux Command Line & File System"
+      - "Bash Scripting"
+
+  - title: "Networking Essentials for DevOps"
+    provider: "Coursera"
+    url: "https://coursera.org/learn/networking-devops"
+    category: "Networking"
+    difficulty: "beginner"
+    status: "not_started"
+    progress: 0
+    estimatedHours: 15
+    tags: "networking,tcp-ip,dns"
+    skills:
+      - "TCP/IP & DNS Fundamentals"
+
+  - title: "Git & GitHub Masterclass"
+    provider: "Udemy"
+    url: "https://udemy.com/course/git-github-masterclass"
+    category: "Git & GitHub"
+    difficulty: "beginner"
+    status: "not_started"
+    progress: 0
+    estimatedHours: 10
+    tags: "git,github,version-control"
+    skills:
+      - "Git Version Control"
+
+  - title: "Docker Deep Dive"
+    provider: "Pluralsight"
+    url: "https://pluralsight.com/courses/docker-deep-dive"
+    category: "Docker"
+    difficulty: "intermediate"
+    status: "not_started"
+    progress: 0
+    estimatedHours: 20
+    tags: "docker,containers,compose"
+    skills:
+      - "Docker Containers & Images"
+
+  - title: "GitHub Actions CI/CD"
+    provider: "YouTube / FreeCodeCamp"
+    category: "CI/CD"
+    difficulty: "intermediate"
+    status: "not_started"
+    progress: 0
+    estimatedHours: 8
+    tags: "cicd,github-actions,automation"
+    skills:
+      - "GitHub Actions"
+      - "Git Version Control"
+
+  - title: "AWS Cloud Practitioner Prep"
+    provider: "A Cloud Guru"
+    category: "Cloud / AWS"
+    difficulty: "beginner"
+    status: "not_started"
+    progress: 0
+    estimatedHours: 25
+    tags: "aws,cloud,certification"
+    skills:
+      - "AWS Core Services"
+
+certifications:
+  - name: "AWS Certified Cloud Practitioner"
+    provider: "Amazon Web Services"
+    level: "foundational"
+    status: "planned"
+    readiness: 0
+    cost: 100
+    notes: "Track readiness as you study."
+    skills:
+      - "AWS Core Services"
+
+  - name: "CompTIA Linux+"
+    provider: "CompTIA"
+    level: "foundational"
+    status: "planned"
+    readiness: 0
+    cost: 358
+    skills:
+      - "Linux Command Line & File System"
+      - "Bash Scripting"
+
+  - name: "CKA - Certified Kubernetes Administrator"
+    provider: "CNCF / Linux Foundation"
+    level: "professional"
+    status: "planned"
+    readiness: 0
+    cost: 395
+    skills:
+      - "Kubernetes Fundamentals"
+      - "Docker Containers & Images"
+
+projects:
+  - title: "Personal Linux Server Setup"
+    type: "lab"
+    description: "Set up an Ubuntu server VM with SSH, firewall, user management, and basic services"
+    status: "planned"
+    completeness: 0
+    technologies: "Ubuntu,SSH,UFW,Nginx,systemd"
+    skills:
+      - "Linux Command Line & File System"
+      - "TCP/IP & DNS Fundamentals"
+
+  - title: "Dockerized Web App"
+    type: "project"
+    description: "Multi-container application with Node.js API, PostgreSQL, and Redis using Docker Compose"
+    status: "planned"
+    completeness: 0
+    technologies: "Docker,Docker Compose,Node.js,PostgreSQL,Redis"
+    githubUrl: "https://github.com/learner/docker-webapp"
+    skills:
+      - "Docker Containers & Images"
+      - "Linux Command Line & File System"
+
+  - title: "CI/CD Pipeline with GitHub Actions"
+    type: "project"
+    description: "Full CI/CD pipeline: lint, test, build Docker image, push to registry, deploy to staging"
+    status: "planned"
+    completeness: 0
+    technologies: "GitHub Actions,Docker,YAML"
+    skills:
+      - "GitHub Actions"
+      - "Docker Containers & Images"
+      - "Git Version Control"
+
+  - title: "AWS Static Website Hosting"
+    type: "lab"
+    description: "Host a static site on S3 with CloudFront CDN, Route53 DNS, and ACM SSL certificate"
+    status: "planned"
+    completeness: 0
+    technologies: "AWS S3,CloudFront,Route53,ACM"
+    skills:
+      - "AWS Core Services"
+
+settings:
+  displayName: "DevOps Learner"
+  preferredFocus: "Docker"
+  targetCertPath: "AWS Cloud Practitioner → CKA → Terraform Associate"
+  weeklyGoalHours: 10
